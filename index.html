@@ -15,41 +15,79 @@
       overflow: hidden; user-select: none;
     }
 
-    /* Contenitore foto a pieno schermo */
+    /* Contenitore foto a pieno schermo 16:9 */
     #stage {
       position: fixed; inset: 0;
       width: 100%; height: 100%;
       background: #000;
+      overflow: hidden;
     }
-    .slide {
+
+    .slide-wrap {
       position: absolute; inset: 0;
+      width: 100%; height: 100%;
+      opacity: 0;
+      will-change: transform, opacity, clip-path;
+      transition:
+        opacity var(--trans, 1.4s) ease-in-out,
+        transform var(--trans, 1.4s) cubic-bezier(0.22, 1, 0.36, 1),
+        clip-path var(--trans, 1.4s) cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .slide-img {
       width: 100%; height: 100%;
       object-fit: cover;
       object-position: center center;
-      opacity: 0;
-      will-change: transform, opacity;
-      transition: opacity 1.4s ease-in-out;
+      will-change: transform;
     }
-    .slide.active { opacity: 1; z-index: 2; }
-    .slide.prev { opacity: 0; z-index: 1; }
 
-    /* Animazioni 60fps via GPU con margine per evitare bordi vuoti */
+    /* Stati transizione tra slide */
+    .slide-wrap.active { opacity: 1; z-index: 2; }
+    .slide-wrap.prev   { opacity: 0; z-index: 1; }
+
+    /* Transizione: Slide laterale */
+    .trans-slide.enter { opacity: 1; transform: translateX(100%); z-index: 3; transition: none; }
+    .trans-slide.active { opacity: 1; transform: translateX(0); z-index: 3; }
+    .trans-slide.prev   { opacity: 0.4; transform: translateX(-25%); z-index: 1; }
+
+    /* Transizione: Zoom Crossfade */
+    .trans-zoom.enter { opacity: 0; transform: scale(1.18); z-index: 3; transition: none; }
+    .trans-zoom.active { opacity: 1; transform: scale(1); z-index: 3; }
+    .trans-zoom.prev   { opacity: 0; transform: scale(0.92); z-index: 1; }
+
+    /* Transizione: Sipario / Wipe */
+    .trans-wipe.enter { opacity: 1; clip-path: inset(0 0 0 100%); z-index: 3; transition: none; }
+    .trans-wipe.active { opacity: 1; clip-path: inset(0 0 0 0%); z-index: 3; }
+    .trans-wipe.prev   { opacity: 1; clip-path: inset(0 0 0 0%); z-index: 1; }
+
+    /* Movimenti continui 60fps via GPU (con margine per evitare bordi neri) */
     @keyframes kenburns {
       0%   { transform: scale(1.04) translate(0, 0); }
-      100% { transform: scale(1.16) translate(-1.2%, -0.8%); }
+      100% { transform: scale(1.18) translate(-1.5%, -1%); }
     }
     @keyframes zoomin {
-      0%   { transform: scale(1.04); }
-      100% { transform: scale(1.18); }
+      0%   { transform: scale(1.03); }
+      100% { transform: scale(1.20); }
+    }
+    @keyframes zoomout {
+      0%   { transform: scale(1.20); }
+      100% { transform: scale(1.03); }
     }
     @keyframes slidepan {
-      0%   { transform: scale(1.12) translateX(-1.5%); }
-      100% { transform: scale(1.12) translateX(1.5%); }
+      0%   { transform: scale(1.14) translateX(-2%); }
+      100% { transform: scale(1.14) translateX(2%); }
+    }
+    @keyframes pulse {
+      0%   { transform: scale(1.04); }
+      50%  { transform: scale(1.12); }
+      100% { transform: scale(1.04); }
     }
 
     .anim-kenburns { animation: kenburns var(--dur, 10s) linear forwards; }
     .anim-zoomin   { animation: zoomin var(--dur, 10s) ease-out forwards; }
+    .anim-zoomout  { animation: zoomout var(--dur, 10s) ease-out forwards; }
     .anim-slidepan { animation: slidepan var(--dur, 10s) ease-in-out forwards; }
+    .anim-pulse    { animation: pulse var(--dur, 10s) ease-in-out forwards; }
 
     /* Orologio */
     #clock-box {
@@ -63,47 +101,50 @@
     /* Schermata iniziale / Controlli */
     #overlay {
       position: fixed; inset: 0; z-index: 20;
-      background: rgba(10, 10, 14, 0.88);
+      background: rgba(10, 10, 14, 0.90);
       backdrop-filter: blur(10px);
       display: flex; flex-direction: column;
       align-items: center; justify-content: center;
-      gap: 18px; padding: 24px; text-align: center;
+      gap: 14px; padding: 20px; text-align: center;
       transition: opacity 0.35s ease;
+      overflow-y: auto;
     }
     #overlay.hidden { opacity: 0; pointer-events: none; }
 
-    h1 { font-size: 1.8rem; font-weight: 500; }
-    p.sub { color: #bbb; max-width: 480px; font-size: 0.95rem; line-height: 1.4; }
+    h1 { font-size: 1.7rem; font-weight: 500; }
+    p.sub { color: #bbb; max-width: 520px; font-size: 0.9rem; line-height: 1.4; }
 
-    .btn-row { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
     button, label.btn {
       background: #2563eb; color: #fff; border: none;
-      padding: 14px 22px; border-radius: 12px;
-      font-size: 1rem; font-weight: 600; cursor: pointer;
+      padding: 12px 20px; border-radius: 12px;
+      font-size: 0.95rem; font-weight: 600; cursor: pointer;
       display: inline-flex; align-items: center; gap: 8px;
     }
     button.secondary, label.btn.secondary { background: #27272a; border: 1px solid #3f3f46; }
     button:active, label.btn:active { transform: scale(0.98); }
 
     .settings {
-      display: flex; flex-wrap: wrap; gap: 14px; justify-content: center;
-      background: #18181b; padding: 14px 18px; border-radius: 14px;
-      border: 1px solid #27272a; margin-top: 6px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px; width: 100%; max-width: 680px;
+      background: #18181b; padding: 14px 16px; border-radius: 14px;
+      border: 1px solid #27272a;
     }
-    .settings label { font-size: 0.85rem; color: #ccc; display: flex; flex-direction: column; gap: 6px; text-align: left; }
+    .settings label { font-size: 0.8rem; color: #ccc; display: flex; flex-direction: column; gap: 5px; text-align: left; }
     select {
       background: #27272a; color: #fff; border: 1px solid #3f3f46;
-      padding: 8px 12px; border-radius: 8px; font-size: 0.95rem;
+      padding: 8px 10px; border-radius: 8px; font-size: 0.9rem; width: 100%;
     }
     input[type="file"] { display: none; }
-    #status { font-size: 0.9rem; color: #60a5fa; }
+    #status { font-size: 0.88rem; color: #60a5fa; }
   </style>
 </head>
 <body>
 
   <div id="stage">
-    <img id="imgA" class="slide" alt="" />
-    <img id="imgB" class="slide" alt="" />
+    <div id="wrapA" class="slide-wrap"><img id="imgA" class="slide-img" alt="" /></div>
+    <div id="wrapB" class="slide-wrap"><img id="imgB" class="slide-img" alt="" /></div>
   </div>
 
   <div id="clock-box">
@@ -113,7 +154,7 @@
 
   <div id="overlay">
     <h1>Cornice Digitale</h1>
-    <p class="sub">Seleziona la cartella con le tue foto dal tablet (es. <b>Cornice</b>) per avviare lo slideshow a schermo intero.</p>
+    <p class="sub">Seleziona la cartella con le tue foto dal tablet per avviare lo slideshow a schermo intero.</p>
 
     <div class="btn-row">
       <label class="btn">
@@ -128,34 +169,64 @@
 
     <div class="settings">
       <label>
-        Durata foto
+        ⏱️ Durata foto
         <select id="durationSelect">
-          <option value="6">6 secondi</option>
+          <option value="3">3 secondi</option>
+          <option value="5">5 secondi</option>
+          <option value="8">8 secondi</option>
           <option value="10" selected>10 secondi</option>
           <option value="15">15 secondi</option>
           <option value="30">30 secondi</option>
           <option value="60">1 minuto</option>
+          <option value="120">2 minuti</option>
+          <option value="300">5 minuti</option>
         </select>
       </label>
+
       <label>
-        Animazione
+        ⚡ Velocità transizione
+        <select id="transSpeedSelect">
+          <option value="0.6">Rapida (0.6s)</option>
+          <option value="1.4" selected>Normale (1.4s)</option>
+          <option value="2.5">Lenta (2.5s)</option>
+          <option value="3.8">Cinematografica (3.8s)</option>
+        </select>
+      </label>
+
+      <label>
+        ✨ Effetto passaggio
+        <select id="transSelect">
+          <option value="random" selected>Misto (Casuale)</option>
+          <option value="fade">Dissolvenza morbida</option>
+          <option value="slide">Scorrimento (Slide)</option>
+          <option value="zoom">Zoom + Dissolvenza</option>
+          <option value="wipe">Sipario (Wipe)</option>
+        </select>
+      </label>
+
+      <label>
+        🎥 Movimento foto
         <select id="animSelect">
-          <option value="random" selected>Casuale (Mista)</option>
+          <option value="random" selected>Misto (Casuale)</option>
           <option value="kenburns">Ken Burns (Zoom + Pan)</option>
-          <option value="zoomin">Zoom morbido</option>
-          <option value="slidepan">Scorrimento lento</option>
-          <option value="fade">Solo dissolvenza</option>
+          <option value="zoomin">Zoom avanti</option>
+          <option value="zoomout">Zoom indietro</option>
+          <option value="slidepan">Panoramica laterale</option>
+          <option value="pulse">Respiro leggero</option>
+          <option value="none">Statica (Nessuno)</option>
         </select>
       </label>
+
       <label>
-        Ordine
+        🔀 Ordine
         <select id="orderSelect">
           <option value="shuffle" selected>Casuale (Shuffle)</option>
           <option value="seq">In ordine</option>
         </select>
       </label>
+
       <label>
-        Orologio
+        🕒 Orologio
         <select id="clockSelect">
           <option value="on" selected>Visibile</option>
           <option value="off">Nascosto</option>
@@ -177,12 +248,16 @@
     const filesInput = document.getElementById('filesInput');
     const overlay = document.getElementById('overlay');
     const stage = document.getElementById('stage');
+    const wrapA = document.getElementById('wrapA');
+    const wrapB = document.getElementById('wrapB');
     const imgA = document.getElementById('imgA');
     const imgB = document.getElementById('imgB');
     const statusEl = document.getElementById('status');
     const playbackControls = document.getElementById('playbackControls');
 
     const durationSelect = document.getElementById('durationSelect');
+    const transSpeedSelect = document.getElementById('transSpeedSelect');
+    const transSelect = document.getElementById('transSelect');
     const animSelect = document.getElementById('animSelect');
     const orderSelect = document.getElementById('orderSelect');
     const clockSelect = document.getElementById('clockSelect');
@@ -242,30 +317,62 @@
     folderInput.addEventListener('change', e => handleFiles(e.target.files));
     filesInput.addEventListener('change', e => handleFiles(e.target.files));
 
-    function pickAnimation() {
+    function pickMotion() {
       const mode = animSelect.value;
-      const list = ['kenburns', 'zoomin', 'slidepan', 'fade'];
+      if (mode === 'none') return '';
+      const list = ['kenburns', 'zoomin', 'zoomout', 'slidepan', 'pulse'];
       const chosen = mode === 'random' ? list[Math.floor(Math.random() * list.length)] : mode;
-      return chosen === 'fade' ? '' : `anim-${chosen}`;
+      return `anim-${chosen}`;
+    }
+
+    function pickTransition() {
+      const mode = transSelect.value;
+      const list = ['fade', 'slide', 'zoom', 'wipe'];
+      return mode === 'random' ? list[Math.floor(Math.random() * list.length)] : mode;
     }
 
     function showSlide() {
       if (!photos.length) return;
       const file = photos[index];
       const nextUrl = URL.createObjectURL(file);
-      const dur = parseInt(durationSelect.value, 10);
+      const dur = parseFloat(durationSelect.value);
+      const transSpeed = parseFloat(transSpeedSelect.value);
 
+      const activeWrap = useA ? wrapA : wrapB;
+      const prevWrap = useA ? wrapB : wrapA;
       const activeImg = useA ? imgA : imgB;
-      const prevImg = useA ? imgB : imgA;
 
-      activeImg.className = 'slide';
-      activeImg.style.setProperty('--dur', `${dur + 1.5}s`);
+      const transType = pickTransition();
+
+      activeWrap.style.setProperty('--trans', `${transSpeed}s`);
+      prevWrap.style.setProperty('--trans', `${transSpeed}s`);
+
+      activeImg.className = 'slide-img';
+      activeImg.style.setProperty('--dur', `${dur + transSpeed}s`);
+
       activeImg.onload = () => {
-        const animClass = pickAnimation();
-        if (animClass) activeImg.classList.add(animClass);
-        activeImg.classList.add('active');
-        prevImg.classList.remove('active');
-        prevImg.classList.add('prev');
+        // Imposta movimento continuo sull'immagine
+        const motionClass = pickMotion();
+        if (motionClass) activeImg.classList.add(motionClass);
+
+        // Reset classi transizione e prepara ingresso
+        activeWrap.className = 'slide-wrap';
+        if (transType !== 'fade') {
+          activeWrap.classList.add(`trans-${transType}`, 'enter');
+        }
+
+        // Forza il reflow per far partire l'animazione CSS
+        void activeWrap.offsetWidth;
+
+        // Avvia transizione
+        activeWrap.classList.remove('enter');
+        activeWrap.classList.add('active');
+
+        prevWrap.classList.remove('active');
+        if (transType !== 'fade') {
+          prevWrap.classList.add(`trans-${transType}`);
+        }
+        prevWrap.classList.add('prev');
 
         if (currentUrl) URL.revokeObjectURL(currentUrl);
         currentUrl = nextUrl;
@@ -282,8 +389,8 @@
       enterFullscreen();
       requestWakeLock();
       showSlide();
-      const dur = parseInt(durationSelect.value, 10) * 1000;
-      timer = setInterval(showSlide, dur);
+      const durMs = parseFloat(durationSelect.value) * 1000;
+      timer = setInterval(showSlide, durMs);
     }
 
     stage.addEventListener('click', () => {
