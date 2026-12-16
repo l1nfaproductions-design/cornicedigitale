@@ -15,16 +15,17 @@
       overflow: hidden; user-select: none;
     }
 
-    /* Contenitore foto */
+    /* Contenitore foto a pieno schermo */
     #stage {
       position: fixed; inset: 0;
-      display: flex; align-items: center; justify-content: center;
+      width: 100%; height: 100%;
       background: #000;
     }
     .slide {
       position: absolute; inset: 0;
       width: 100%; height: 100%;
-      object-fit: contain;
+      object-fit: cover;
+      object-position: center center;
       opacity: 0;
       will-change: transform, opacity;
       transition: opacity 1.4s ease-in-out;
@@ -32,31 +33,23 @@
     .slide.active { opacity: 1; z-index: 2; }
     .slide.prev { opacity: 0; z-index: 1; }
 
-    /* Animazioni 60fps via GPU */
+    /* Animazioni 60fps via GPU con margine per evitare bordi vuoti */
     @keyframes kenburns {
-      0%   { transform: scale(1) translate(0, 0); }
-      100% { transform: scale(1.12) translate(-1.5%, -1%); }
+      0%   { transform: scale(1.04) translate(0, 0); }
+      100% { transform: scale(1.16) translate(-1.2%, -0.8%); }
     }
     @keyframes zoomin {
-      0%   { transform: scale(1); }
-      100% { transform: scale(1.15); }
+      0%   { transform: scale(1.04); }
+      100% { transform: scale(1.18); }
     }
     @keyframes slidepan {
-      0%   { transform: scale(1.08) translateX(-2%); }
-      100% { transform: scale(1.08) translateX(2%); }
+      0%   { transform: scale(1.12) translateX(-1.5%); }
+      100% { transform: scale(1.12) translateX(1.5%); }
     }
 
     .anim-kenburns { animation: kenburns var(--dur, 10s) linear forwards; }
     .anim-zoomin   { animation: zoomin var(--dur, 10s) ease-out forwards; }
     .anim-slidepan { animation: slidepan var(--dur, 10s) ease-in-out forwards; }
-
-    /* Sfondo sfocato riempitivo per foto verticali */
-    #bg-blur {
-      position: fixed; inset: -20px;
-      background-size: cover; background-position: center;
-      filter: blur(28px) brightness(0.35);
-      z-index: 0; transition: background-image 1.2s ease;
-    }
 
     /* Orologio */
     #clock-box {
@@ -108,7 +101,6 @@
 </head>
 <body>
 
-  <div id="bg-blur"></div>
   <div id="stage">
     <img id="imgA" class="slide" alt="" />
     <img id="imgB" class="slide" alt="" />
@@ -187,7 +179,6 @@
     const stage = document.getElementById('stage');
     const imgA = document.getElementById('imgA');
     const imgB = document.getElementById('imgB');
-    const bgBlur = document.getElementById('bg-blur');
     const statusEl = document.getElementById('status');
     const playbackControls = document.getElementById('playbackControls');
 
@@ -203,7 +194,6 @@
     let currentUrl = null;
     let wakeLock = null;
 
-    // Orologio
     function updateClock() {
       const now = new Date();
       document.getElementById('time').textContent = now.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
@@ -216,7 +206,6 @@
       document.getElementById('clock-box').style.display = clockSelect.value === 'on' ? 'block' : 'none';
     });
 
-    // Wake Lock per non far spegnere lo schermo
     async function requestWakeLock() {
       try {
         if ('wakeLock' in navigator) {
@@ -277,7 +266,6 @@
         activeImg.classList.add('active');
         prevImg.classList.remove('active');
         prevImg.classList.add('prev');
-        bgBlur.style.backgroundImage = `url('${nextUrl}')`;
 
         if (currentUrl) URL.revokeObjectURL(currentUrl);
         currentUrl = nextUrl;
@@ -298,7 +286,6 @@
       timer = setInterval(showSlide, dur);
     }
 
-    // Tocca lo schermo per aprire/chiudere i controlli
     stage.addEventListener('click', () => {
       if (!photos.length) return;
       overlay.classList.toggle('hidden');
