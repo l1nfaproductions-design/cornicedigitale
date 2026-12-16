@@ -67,27 +67,37 @@
     }
     @keyframes zoomin {
       0%   { transform: scale(1.03); }
-      100% { transform: scale(1.20); }
+      100% { transform: scale(1.22); }
     }
     @keyframes zoomout {
-      0%   { transform: scale(1.20); }
+      0%   { transform: scale(1.22); }
       100% { transform: scale(1.03); }
     }
     @keyframes slidepan {
-      0%   { transform: scale(1.14) translateX(-2%); }
-      100% { transform: scale(1.14) translateX(2%); }
+      0%   { transform: scale(1.14) translateX(-2.2%); }
+      100% { transform: scale(1.14) translateX(2.2%); }
     }
     @keyframes pulse {
       0%   { transform: scale(1.04); }
-      50%  { transform: scale(1.12); }
+      50%  { transform: scale(1.13); }
       100% { transform: scale(1.04); }
     }
+    @keyframes zoompan {
+      0%   { transform: scale(1.03) translate(-1.8%, 1%); }
+      100% { transform: scale(1.20) translate(1.8%, -1%); }
+    }
+    @keyframes zoomoutpan {
+      0%   { transform: scale(1.20) translate(1.8%, -1%); }
+      100% { transform: scale(1.03) translate(-1.8%, 1%); }
+    }
 
-    .anim-kenburns { animation: kenburns var(--dur, 10s) linear forwards; }
-    .anim-zoomin   { animation: zoomin var(--dur, 10s) ease-out forwards; }
-    .anim-zoomout  { animation: zoomout var(--dur, 10s) ease-out forwards; }
-    .anim-slidepan { animation: slidepan var(--dur, 10s) ease-in-out forwards; }
-    .anim-pulse    { animation: pulse var(--dur, 10s) ease-in-out forwards; }
+    .anim-kenburns   { animation: kenburns var(--move-dur, 10s) linear forwards; }
+    .anim-zoomin     { animation: zoomin var(--move-dur, 10s) ease-out forwards; }
+    .anim-zoomout    { animation: zoomout var(--move-dur, 10s) ease-out forwards; }
+    .anim-slidepan   { animation: slidepan var(--move-dur, 10s) ease-in-out forwards; }
+    .anim-pulse      { animation: pulse var(--move-dur, 10s) ease-in-out forwards; }
+    .anim-zoompan    { animation: zoompan var(--move-dur, 10s) ease-in-out forwards; }
+    .anim-zoomoutpan { animation: zoomoutpan var(--move-dur, 10s) ease-in-out forwards; }
 
     /* Orologio */
     #clock-box {
@@ -126,8 +136,8 @@
 
     .settings {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-      gap: 12px; width: 100%; max-width: 680px;
+      grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+      gap: 12px; width: 100%; max-width: 720px;
       background: #18181b; padding: 14px 16px; border-radius: 14px;
       border: 1px solid #27272a;
     }
@@ -208,12 +218,23 @@
         🎥 Movimento foto
         <select id="animSelect">
           <option value="random" selected>Misto (Casuale)</option>
+          <option value="zoomin">Zoom In (Avanti)</option>
+          <option value="zoomout">Zoom Out (Indietro)</option>
+          <option value="zoompan">Zoom In + Panoramica</option>
+          <option value="zoomoutpan">Zoom Out + Panoramica</option>
           <option value="kenburns">Ken Burns (Zoom + Pan)</option>
-          <option value="zoomin">Zoom avanti</option>
-          <option value="zoomout">Zoom indietro</option>
           <option value="slidepan">Panoramica laterale</option>
           <option value="pulse">Respiro leggero</option>
           <option value="none">Statica (Nessuno)</option>
+        </select>
+      </label>
+
+      <label>
+        🎞️ Velocità movimento
+        <select id="moveSpeedSelect">
+          <option value="1.6">Lento</option>
+          <option value="1.0" selected>Normale</option>
+          <option value="0.55">Veloce</option>
         </select>
       </label>
 
@@ -259,6 +280,7 @@
     const transSpeedSelect = document.getElementById('transSpeedSelect');
     const transSelect = document.getElementById('transSelect');
     const animSelect = document.getElementById('animSelect');
+    const moveSpeedSelect = document.getElementById('moveSpeedSelect');
     const orderSelect = document.getElementById('orderSelect');
     const clockSelect = document.getElementById('clockSelect');
 
@@ -320,7 +342,7 @@
     function pickMotion() {
       const mode = animSelect.value;
       if (mode === 'none') return '';
-      const list = ['kenburns', 'zoomin', 'zoomout', 'slidepan', 'pulse'];
+      const list = ['zoomin', 'zoomout', 'zoompan', 'zoomoutpan', 'kenburns', 'slidepan', 'pulse'];
       const chosen = mode === 'random' ? list[Math.floor(Math.random() * list.length)] : mode;
       return `anim-${chosen}`;
     }
@@ -337,6 +359,7 @@
       const nextUrl = URL.createObjectURL(file);
       const dur = parseFloat(durationSelect.value);
       const transSpeed = parseFloat(transSpeedSelect.value);
+      const moveFactor = parseFloat(moveSpeedSelect.value);
 
       const activeWrap = useA ? wrapA : wrapB;
       const prevWrap = useA ? wrapB : wrapA;
@@ -348,23 +371,20 @@
       prevWrap.style.setProperty('--trans', `${transSpeed}s`);
 
       activeImg.className = 'slide-img';
-      activeImg.style.setProperty('--dur', `${dur + transSpeed}s`);
+      const moveDuration = Math.max(1.5, (dur + transSpeed) * moveFactor);
+      activeImg.style.setProperty('--move-dur', `${moveDuration}s`);
 
       activeImg.onload = () => {
-        // Imposta movimento continuo sull'immagine
         const motionClass = pickMotion();
         if (motionClass) activeImg.classList.add(motionClass);
 
-        // Reset classi transizione e prepara ingresso
         activeWrap.className = 'slide-wrap';
         if (transType !== 'fade') {
           activeWrap.classList.add(`trans-${transType}`, 'enter');
         }
 
-        // Forza il reflow per far partire l'animazione CSS
         void activeWrap.offsetWidth;
 
-        // Avvia transizione
         activeWrap.classList.remove('enter');
         activeWrap.classList.add('active');
 
